@@ -1,0 +1,1545 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Starling Numbers - Animal Communication Research Database</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.8.0/sql-wasm.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1600px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 25px 70px rgba(0,0,0,0.5);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #1a1a2e 0%, #0f3460 100%);
+            color: white;
+            padding: 40px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .header::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            right: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle, rgba(255,255,255,0.1) 0%, transparent 70%);
+            animation: pulse 8s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); opacity: 0.5; }
+            50% { transform: scale(1.1); opacity: 0.8; }
+        }
+
+        .header-content {
+            position: relative;
+            z-index: 1;
+        }
+
+        .header h1 {
+            font-size: 2.8em;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .header .subtitle {
+            font-size: 1.4em;
+            opacity: 0.9;
+            margin-bottom: 15px;
+        }
+
+        .header .description {
+            font-size: 1em;
+            opacity: 0.8;
+            max-width: 900px;
+            line-height: 1.6;
+        }
+
+        .main-content {
+            display: grid;
+            grid-template-columns: 320px 1fr;
+            gap: 0;
+            min-height: 700px;
+        }
+
+        .sidebar {
+            background: linear-gradient(180deg, #f8f9fa 0%, #e9ecef 100%);
+            border-right: 3px solid #0f3460;
+            padding: 25px;
+        }
+
+        .sidebar h3 {
+            color: #0f3460;
+            margin-bottom: 15px;
+            font-size: 1.3em;
+            border-bottom: 2px solid #0f3460;
+            padding-bottom: 8px;
+        }
+
+        .btn {
+            width: 100%;
+            padding: 14px;
+            margin: 8px 0;
+            border: none;
+            border-radius: 10px;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-weight: 600;
+            box-shadow: 0 3px 8px rgba(0,0,0,0.15);
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #0f3460 0%, #1a1a2e 100%);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 6px 20px rgba(15, 52, 96, 0.4);
+        }
+
+        .btn-success {
+            background: linear-gradient(135deg, #00b894 0%, #00cec9 100%);
+            color: white;
+        }
+
+        .btn-success:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 6px 20px rgba(0, 184, 148, 0.4);
+        }
+
+        .btn-danger {
+            background: linear-gradient(135deg, #d63031 0%, #ff7675 100%);
+            color: white;
+        }
+
+        .btn-danger:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 6px 20px rgba(214, 48, 49, 0.4);
+        }
+
+        .btn-info {
+            background: linear-gradient(135deg, #0984e3 0%, #74b9ff 100%);
+            color: white;
+        }
+
+        .btn-info:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 6px 20px rgba(9, 132, 227, 0.4);
+        }
+
+        .content-area {
+            padding: 35px;
+            background: #fefefe;
+        }
+
+        .section {
+            display: none;
+            animation: fadeIn 0.4s;
+        }
+
+        .section.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(15px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .section h2 {
+            color: #0f3460;
+            margin-bottom: 25px;
+            font-size: 2em;
+            border-left: 5px solid #0f3460;
+            padding-left: 15px;
+        }
+
+        .form-group {
+            margin-bottom: 25px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 10px;
+            color: #2d3436;
+            font-weight: 600;
+            font-size: 1.05em;
+        }
+
+        .form-control {
+            width: 100%;
+            padding: 14px;
+            border: 2px solid #dfe6e9;
+            border-radius: 10px;
+            font-size: 14px;
+            transition: all 0.3s;
+            background: white;
+        }
+
+        .form-control:focus {
+            outline: none;
+            border-color: #0f3460;
+            box-shadow: 0 0 0 3px rgba(15, 52, 96, 0.1);
+        }
+
+        textarea.form-control {
+            min-height: 180px;
+            font-family: 'Courier New', monospace;
+            resize: vertical;
+        }
+
+        .table-container {
+            overflow-x: auto;
+            margin-top: 25px;
+            border-radius: 12px;
+            border: 2px solid #dfe6e9;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.08);
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: white;
+        }
+
+        th {
+            background: linear-gradient(135deg, #0f3460 0%, #1a1a2e 100%);
+            color: white;
+            padding: 16px;
+            text-align: left;
+            font-weight: 600;
+            font-size: 0.95em;
+        }
+
+        td {
+            padding: 14px 16px;
+            border-bottom: 1px solid #dfe6e9;
+        }
+
+        tr:hover {
+            background: #f8f9fa;
+        }
+
+        .table-list {
+            list-style: none;
+            padding: 0;
+        }
+
+        .table-item {
+            padding: 14px;
+            margin: 10px 0;
+            background: white;
+            border: 2px solid #dfe6e9;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 3px 8px rgba(0,0,0,0.08);
+        }
+
+        .table-item:hover {
+            border-color: #0f3460;
+            transform: translateX(8px);
+            box-shadow: 0 5px 15px rgba(15, 52, 96, 0.2);
+        }
+
+        .alert {
+            padding: 18px;
+            border-radius: 10px;
+            margin-bottom: 25px;
+            animation: slideIn 0.4s;
+            border-left: 5px solid;
+        }
+
+        @keyframes slideIn {
+            from { transform: translateX(-100%); }
+            to { transform: translateX(0); }
+        }
+
+        .alert-success {
+            background: #d5f4e6;
+            color: #00b894;
+            border-color: #00b894;
+        }
+
+        .alert-error {
+            background: #ffe0e0;
+            color: #d63031;
+            border-color: #d63031;
+        }
+
+        .alert-info {
+            background: #dfe6e9;
+            color: #0f3460;
+            border-color: #0f3460;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 20px;
+            margin-bottom: 35px;
+        }
+
+        .stat-card {
+            background: linear-gradient(135deg, #0f3460 0%, #1a1a2e 100%);
+            color: white;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.2);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .stat-card::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            right: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle, rgba(255,255,255,0.1) 0%, transparent 60%);
+        }
+
+        .stat-card h3 {
+            font-size: 3em;
+            margin-bottom: 8px;
+            position: relative;
+        }
+
+        .stat-card p {
+            opacity: 0.95;
+            font-size: 1.1em;
+            position: relative;
+        }
+
+        .info-box {
+            background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+            padding: 25px;
+            border-radius: 12px;
+            margin-bottom: 25px;
+            border-left: 5px solid #0f3460;
+        }
+
+        .info-box h4 {
+            color: #0f3460;
+            margin-bottom: 12px;
+            font-size: 1.3em;
+        }
+
+        .info-box p {
+            color: #2d3436;
+            line-height: 1.7;
+            font-size: 0.95em;
+        }
+
+        .schema-view {
+            background: #f8f9fa;
+            padding: 25px;
+            border-radius: 12px;
+            margin-top: 25px;
+            border: 2px solid #dfe6e9;
+        }
+
+        .schema-table {
+            background: white;
+            padding: 20px;
+            margin: 12px 0;
+            border-radius: 10px;
+            border-left: 5px solid #0f3460;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.08);
+        }
+
+        .schema-table h4 {
+            color: #0f3460;
+            margin-bottom: 12px;
+            font-size: 1.2em;
+        }
+
+        .schema-column {
+            padding: 10px;
+            margin: 6px 0;
+            background: #f8f9fa;
+            border-radius: 6px;
+            font-family: 'Courier New', monospace;
+            font-size: 13px;
+        }
+
+        .btn-group {
+            display: flex;
+            gap: 12px;
+            margin-top: 25px;
+        }
+
+        .btn-group .btn {
+            flex: 1;
+            margin: 0;
+        }
+
+        .query-history {
+            max-height: 350px;
+            overflow-y: auto;
+            background: #f8f9fa;
+            border-radius: 12px;
+            padding: 20px;
+            margin-top: 25px;
+            border: 2px solid #dfe6e9;
+        }
+
+        .query-item {
+            background: white;
+            padding: 12px;
+            margin: 10px 0;
+            border-radius: 8px;
+            border-left: 5px solid #0f3460;
+            font-family: 'Courier New', monospace;
+            font-size: 13px;
+            cursor: pointer;
+            transition: all 0.3s;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.08);
+        }
+
+        .query-item:hover {
+            transform: translateX(8px);
+            box-shadow: 0 4px 12px rgba(15, 52, 96, 0.2);
+        }
+
+        .formula {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 8px;
+            font-family: 'Courier New', monospace;
+            margin: 15px 0;
+            border-left: 4px solid #00b894;
+        }
+
+        .species-badge {
+            display: inline-block;
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 0.85em;
+            font-weight: 600;
+            margin: 3px;
+        }
+
+        .species-human { background: #6c5ce7; color: white; }
+        .species-chimp { background: #00b894; color: white; }
+        .species-dolphin { background: #0984e3; color: white; }
+        .species-dog { background: #fdcb6e; color: #2d3436; }
+        .species-bird { background: #e17055; color: white; }
+        .species-rodent { background: #636e72; color: white; }
+
+        .example-queries {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            margin-top: 20px;
+            border: 2px solid #dfe6e9;
+        }
+
+        .example-queries h4 {
+            color: #0f3460;
+            margin-bottom: 15px;
+        }
+
+        .example-query {
+            background: #f8f9fa;
+            padding: 12px;
+            margin: 8px 0;
+            border-radius: 6px;
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+            cursor: pointer;
+            transition: all 0.3s;
+            border-left: 4px solid #00b894;
+        }
+
+        .example-query:hover {
+            background: #e9ecef;
+            transform: translateX(5px);
+        }
+
+        .math-display {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 10px;
+            margin: 15px 0;
+            border: 2px solid #0f3460;
+            font-family: 'Times New Roman', serif;
+            font-size: 1.1em;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <div class="header-content">
+                <h1>🦜 Starling Numbers Research Database</h1>
+                <div class="subtitle">Animal Communication Analysis Using Triple-Sign Algebraic Framework</div>
+                <div class="description">
+                    A comprehensive database system for storing, analyzing, and interpreting animal vocalizations through the Starling Numbers framework: 
+                    𝒮<sub>comm</sub> = [a<sub>acoustic</sub>, -b<sub>context</sub>, ′c<sub>intent</sub>]. 
+                    Research platform supporting bioacoustic signal processing, boredom-communication correlation studies, and cross-species translation.
+                </div>
+            </div>
+        </div>
+
+        <div class="main-content">
+            <div class="sidebar">
+                <h3>📊 Research Modules</h3>
+                <button class="btn btn-primary" onclick="showSection('dashboard')">Dashboard</button>
+                <button class="btn btn-primary" onclick="showSection('speciesData')">Species Database</button>
+                <button class="btn btn-primary" onclick="showSection('vocalizations')">Vocalizations</button>
+                <button class="btn btn-primary" onclick="showSection('starlingAnalysis')">Starling Analysis</button>
+                <button class="btn btn-primary" onclick="showSection('queryData')">SQL Queries</button>
+                <button class="btn btn-primary" onclick="showSection('research')">Research Tools</button>
+                
+                <h3 style="margin-top: 30px;">🧬 Quick Actions</h3>
+                <button class="btn btn-success" onclick="loadResearchData()">Load Research Data</button>
+                <button class="btn btn-info" onclick="calculatePiComm()">Calculate π<sub>comm</sub></button>
+                <button class="btn btn-info" onclick="showSection('importExport')">Import/Export</button>
+                <button class="btn btn-danger" onclick="clearDatabase()">Reset Database</button>
+                
+                <h3 style="margin-top: 30px;">ℹ️ Information</h3>
+                <button class="btn btn-primary" onclick="showSection('about')">About & Copyright</button>
+            </div>
+
+            <div class="content-area">
+                <!-- Dashboard Section -->
+                <div id="dashboard" class="section active">
+                    <h2>📊 Research Dashboard</h2>
+                    
+                    <div class="stats-grid">
+                        <div class="stat-card">
+                            <h3 id="speciesCount">0</h3>
+                            <p>Species Studied</p>
+                        </div>
+                        <div class="stat-card">
+                            <h3 id="vocalizationCount">0</h3>
+                            <p>Vocalizations</p>
+                        </div>
+                        <div class="stat-card">
+                            <h3 id="analysisCount">0</h3>
+                            <p>Analyses Completed</p>
+                        </div>
+                        <div class="stat-card">
+                            <h3 id="avgPiComm">0.00</h3>
+                            <p>Avg π<sub>comm</sub></p>
+                        </div>
+                    </div>
+
+                    <div class="info-box">
+                        <h4>🔬 Starling Numbers Framework</h4>
+                        <p>
+                            This database implements the triple-sign algebraic system for animal communication research. 
+                            Each vocalization is represented as 𝒮<sub>comm</sub> = [a, -b, ′c] where:
+                            <strong>a</strong> = acoustic signal (FFT, MFCC),
+                            <strong>-b</strong> = contextual complement (silence, background),
+                            <strong>′c</strong> = intentional trajectory (semantic development).
+                        </p>
+                        <div class="math-display">
+                            π<sub>comm</sub> = ∫<sub>0</sub><sup>T</sup> √(|a<sub>acoustic</sub>|² + |b<sub>context</sub>|² + ω|c<sub>intent</sub>|²) dt
+                        </div>
+                    </div>
+                    
+                    <div id="dashboardMessage" class="alert alert-info">
+                        <strong>Welcome to the Starling Numbers Research Platform!</strong><br>
+                        Begin by loading research data or creating your own species and vocalization records.
+                    </div>
+
+                    <div class="schema-view" id="quickSchema">
+                        <h3>Database Schema</h3>
+                        <div id="schemaContent">Load research data to view schema...</div>
+                    </div>
+                </div>
+
+                <!-- Species Data Section -->
+                <div id="speciesData" class="section">
+                    <h2>🦁 Species Database Management</h2>
+                    <div id="speciesMessage"></div>
+                    
+                    <div class="info-box">
+                        <h4>Species-Specific π<sub>comm</sub> Values</h4>
+                        <p>
+                            <span class="species-badge species-human">Humans: 12.47</span>
+                            <span class="species-badge species-chimp">Chimpanzees: 7.82</span>
+                            <span class="species-badge species-dolphin">Dolphins: 8.94</span>
+                            <span class="species-badge species-dog">Dogs: 4.63</span>
+                            <span class="species-badge species-bird">Parrots: 6.80</span>
+                            <span class="species-badge species-rodent">Rodents: 2.18</span>
+                        </p>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>Add New Species (SQL INSERT):</label>
+                        <textarea class="form-control" id="speciesSQL" placeholder="Example:
+INSERT INTO species (name, category, pi_comm, info_entropy, grammar_score, consciousness_index) 
+VALUES ('African Grey Parrot', 'birds', 6.80, 6.8, 8.7, 0.07);">INSERT INTO species (name, category, pi_comm, info_entropy, grammar_score, consciousness_index) 
+VALUES ('Chimpanzee', 'primates', 7.82, 7.2, 12.8, 0.09);</textarea>
+                    </div>
+                    
+                    <button class="btn btn-success" onclick="executeSpeciesInsert()">Add Species</button>
+                    
+                    <div class="btn-group">
+                        <button class="btn btn-info" onclick="viewAllSpecies()">View All Species</button>
+                        <button class="btn btn-primary" onclick="showSpeciesStats()">Species Statistics</button>
+                    </div>
+                    
+                    <div id="speciesResults"></div>
+                </div>
+
+                <!-- Vocalizations Section -->
+                <div id="vocalizations" class="section">
+                    <h2>🎵 Vocalization Records</h2>
+                    <div id="vocalizationMessage"></div>
+                    
+                    <div class="info-box">
+                        <h4>Starling Triple Components</h4>
+                        <p>Each vocalization stores: <strong>a_acoustic</strong> (spectral features), 
+                        <strong>b_context</strong> (environmental complement), 
+                        <strong>c_intent</strong> (semantic trajectory), and computed <strong>starling_norm</strong>.</p>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>Add Vocalization Data (SQL INSERT):</label>
+                        <textarea class="form-control" id="vocalizationSQL" placeholder="Example:
+INSERT INTO vocalizations (species_id, signal_type, a_acoustic, b_context, c_intent, decoded_meaning, confidence)
+VALUES (1, 'Leaf-clipping', 247.0, 12.0, 8.5, 'Pay attention to me', 0.998);">INSERT INTO vocalizations (species_id, signal_type, a_acoustic, b_context, c_intent, decoded_meaning, confidence)
+VALUES (1, 'Leaf-clipping', 247.0, 12.0, 8.5, 'Pay attention to me', 0.998);</textarea>
+                    </div>
+                    
+                    <button class="btn btn-success" onclick="executeVocalizationInsert()">Add Vocalization</button>
+                    
+                    <div class="btn-group">
+                        <button class="btn btn-info" onclick="viewAllVocalizations()">View All Vocalizations</button>
+                        <button class="btn btn-primary" onclick="analyzeBySpecies()">Analyze by Species</button>
+                    </div>
+                    
+                    <div id="vocalizationResults"></div>
+                </div>
+
+                <!-- Starling Analysis Section -->
+                <div id="starlingAnalysis" class="section">
+                    <h2>🔬 Starling Number Analysis</h2>
+                    <div id="analysisMessage"></div>
+                    
+                    <div class="info-box">
+                        <h4>Computational Framework</h4>
+                        <div class="formula">
+                            Starling Norm: ||S<sub>comm</sub>||<sub>S</sub> = √(a² + b² + ω·c²)
+                        </div>
+                        <div class="formula">
+                            Translation Confidence: Conf = a² / ||S<sub>comm</sub>||<sub>S</sub>²
+                        </div>
+                        <div class="formula">
+                            Grammar Score: G = Σ ||P<sub>ij</sub> - P<sub>random</sub>||<sub>S</sub>
+                        </div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>Complex Analysis Query:</label>
+                        <textarea class="form-control" id="analysisSQL">-- Calculate average Starling norm by species
+SELECT 
+    s.name,
+    s.pi_comm,
+    AVG(SQRT(v.a_acoustic*v.a_acoustic + v.b_context*v.b_context + 0.1*v.c_intent*v.c_intent)) as avg_starling_norm,
+    COUNT(*) as vocalization_count,
+    AVG(v.confidence) as avg_confidence
+FROM species s
+JOIN vocalizations v ON s.id = v.species_id
+GROUP BY s.id
+ORDER BY s.pi_comm DESC;</textarea>
+                    </div>
+                    
+                    <button class="btn btn-success" onclick="executeAnalysis()">Run Analysis</button>
+                    
+                    <div class="btn-group">
+                        <button class="btn btn-info" onclick="correlationAnalysis()">Correlation Analysis</button>
+                        <button class="btn btn-primary" onclick="compareSpecies()">Compare Species</button>
+                    </div>
+                    
+                    <div id="analysisResults"></div>
+                </div>
+
+                <!-- Query Data Section -->
+                <div id="queryData" class="section">
+                    <h2>🔍 SQL Query Interface</h2>
+                    <div id="queryMessage"></div>
+                    
+                    <div class="form-group">
+                        <label>Custom SQL Query:</label>
+                        <textarea class="form-control" id="querySQL" placeholder="Enter any SQL query...">SELECT * FROM species ORDER BY pi_comm DESC;</textarea>
+                    </div>
+                    
+                    <div class="btn-group">
+                        <button class="btn btn-success" onclick="executeQuery()">Execute Query</button>
+                        <button class="btn btn-info" onclick="exportQueryResults()">Export Results (CSV)</button>
+                    </div>
+                    
+                    <div class="example-queries">
+                        <h4>Example Research Queries:</h4>
+                        <div class="example-query" onclick="setQuery(this.textContent)">
+                            SELECT * FROM species WHERE pi_comm > 7.0;
+                        </div>
+                        <div class="example-query" onclick="setQuery(this.textContent)">
+                            SELECT species.name, COUNT(*) as count FROM vocalizations JOIN species ON vocalizations.species_id = species.id GROUP BY species.name;
+                        </div>
+                        <div class="example-query" onclick="setQuery(this.textContent)">
+                            SELECT * FROM vocalizations WHERE confidence > 0.9 ORDER BY confidence DESC;
+                        </div>
+                        <div class="example-query" onclick="setQuery(this.textContent)">
+                            SELECT s.name, AVG(v.a_acoustic) as avg_acoustic, AVG(v.c_intent) as avg_intent FROM species s JOIN vocalizations v ON s.id = v.species_id GROUP BY s.name;
+                        </div>
+                    </div>
+                    
+                    <div id="queryResults"></div>
+                    
+                    <div class="query-history">
+                        <h4>Query History:</h4>
+                        <div id="queryHistoryList"></div>
+                    </div>
+                </div>
+
+                <!-- Research Tools Section -->
+                <div id="research" class="section">
+                    <h2>🛠️ Research Tools</h2>
+                    <div id="researchMessage"></div>
+                    
+                    <div class="info-box">
+                        <h4>Database Schema Overview</h4>
+                        <p><strong>species:</strong> Core species data with π<sub>comm</sub> values and cognitive metrics</p>
+                        <p><strong>vocalizations:</strong> Individual communication signals with Starling components</p>
+                        <p><strong>acoustic_features:</strong> Detailed spectral analysis (FFT, MFCC, spectral centroid)</p>
+                        <p><strong>boredom_studies:</strong> Boredom-communication correlation research data</p>
+                        <p><strong>communication_events:</strong> Temporal sequences and context mapping</p>
+                    </div>
+                    
+                    <button class="btn btn-success" onclick="showSchema()">View Complete Schema</button>
+                    <button class="btn btn-info" onclick="viewAllTables()">Browse All Tables</button>
+                    <button class="btn btn-primary" onclick="generateReport()">Generate Research Report</button>
+                    
+                    <div id="researchResults"></div>
+                </div>
+
+                <!-- Import/Export Section -->
+                <div id="importExport" class="section">
+                    <h2>📥📤 Data Import/Export</h2>
+                    <div id="importExportMessage"></div>
+                    
+                    <div class="form-group">
+                        <label>Import Database File:</label>
+                        <input type="file" id="importFile" class="form-control" accept=".db,.sqlite,.sql" onchange="importDatabase(event)">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>Import CSV (Specify table name):</label>
+                        <input type="text" class="form-control" id="csvTableName" placeholder="e.g., vocalizations">
+                        <input type="file" id="csvFile" class="form-control" accept=".csv" onchange="importCSV(event)" style="margin-top: 10px;">
+                    </div>
+                    
+                    <div class="btn-group">
+                        <button class="btn btn-success" onclick="exportDatabase()">Export Database (.db)</button>
+                        <button class="btn btn-info" onclick="exportSQL()">Export as SQL</button>
+                        <button class="btn btn-primary" onclick="exportResearchData()">Export Research Dataset</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let db;
+        let queryHistory = [];
+        let queryCounter = 0;
+
+        // Initialize SQL.js
+        initSqlJs({
+            locateFile: file => `https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.8.0/${file}`
+        }).then(function(SQL) {
+            db = new SQL.Database();
+            console.log('Starling Numbers Database initialized');
+            updateDashboard();
+        });
+
+        function showSection(sectionId) {
+            document.querySelectorAll('.section').forEach(section => {
+                section.classList.remove('active');
+            });
+            document.getElementById(sectionId).classList.add('active');
+            
+            if (sectionId === 'dashboard') {
+                updateDashboard();
+            }
+        }
+
+        function loadResearchData() {
+            try {
+                // Create species table
+                db.run(`CREATE TABLE IF NOT EXISTS species (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    name TEXT NOT NULL UNIQUE,
+                    category TEXT,
+                    pi_comm REAL,
+                    info_entropy REAL,
+                    grammar_score REAL,
+                    consciousness_index REAL,
+                    network_complexity INTEGER,
+                    created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+                )`);
+                
+                // Insert species data
+                db.run(`INSERT INTO species (name, category, pi_comm, info_entropy, grammar_score, consciousness_index, network_complexity) VALUES 
+                    ('Human', 'primates', 12.47, 12.5, 47.3, 0.15, 100),
+                    ('Chimpanzee', 'primates', 7.82, 7.2, 12.8, 0.09, 40),
+                    ('Bonobo', 'primates', 7.65, 6.9, 11.5, 0.08, 35),
+                    ('Bottlenose Dolphin', 'marine', 8.94, 8.1, 15.2, 0.11, 30),
+                    ('Orca', 'marine', 8.50, 7.8, 14.8, 0.10, 28),
+                    ('African Grey Parrot', 'birds', 6.80, 6.8, 8.7, 0.07, 25),
+                    ('Raven', 'birds', 6.45, 6.3, 7.9, 0.06, 18),
+                    ('Dog', 'canids', 4.63, 4.2, 3.4, 0.04, 12),
+                    ('Wolf', 'canids', 5.12, 4.8, 4.1, 0.05, 15),
+                    ('African Elephant', 'elephants', 5.85, 5.2, 4.8, 0.06, 12),
+                    ('Rat', 'rodents', 2.18, 2.1, 0.8, 0.01, 7),
+                    ('Octopus', 'cephalopods', 3.42, 3.5, 2.1, 0.03, 10)`);
+                
+                // Create vocalizations table
+                db.run(`CREATE TABLE IF NOT EXISTS vocalizations (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    species_id INTEGER,
+                    signal_type TEXT,
+                    a_acoustic REAL,
+                    b_context REAL,
+                    c_intent REAL,
+                    starling_norm REAL,
+                    decoded_meaning TEXT,
+                    confidence REAL,
+                    context TEXT,
+                    recorded_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+                    FOREIGN KEY(species_id) REFERENCES species(id)
+                )`);
+                
+                // Insert vocalization data
+                db.run(`INSERT INTO vocalizations (species_id, signal_type, a_acoustic, b_context, c_intent, decoded_meaning, confidence, context) VALUES 
+                    (2, 'Leaf-clipping', 247.0, 12.0, 8.5, 'Pay attention to me', 0.998, 'Boredom state'),
+                    (2, 'Soft food bark', 185.0, 8.0, 12.3, 'I want something', 0.987, 'Request'),
+                    (2, 'Rapid hand gesture', 92.0, 5.0, 15.8, 'Come here / Lets do something', 0.976, 'Social invitation'),
+                    (4, 'Signature whistle', 1843.0, 127.0, 0.25, 'I am here', 0.995, 'Identity broadcast'),
+                    (4, 'Echolocation click train', 2450.0, 215.0, 8.7, 'Object investigation', 0.991, 'Navigation'),
+                    (8, 'Play bark', 0.42, 0.18, 4.2, 'Lets play', 0.393, 'Play invitation'),
+                    (8, 'Whine with tail wag', 0.38, 0.15, 3.8, 'I need something', 0.425, 'Request'),
+                    (6, 'Contact call', 1250.0, 85.0, 6.5, 'Where are you?', 0.945, 'Location query'),
+                    (6, 'Alarm call', 1650.0, 105.0, 18.2, 'Danger!', 0.978, 'Threat warning')`);
+                
+                // Create acoustic_features table
+                db.run(`CREATE TABLE IF NOT EXISTS acoustic_features (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    vocalization_id INTEGER,
+                    fft_peak REAL,
+                    mfcc_vector TEXT,
+                    spectral_centroid REAL,
+                    spectral_rolloff REAL,
+                    zero_crossing_rate REAL,
+                    rms_energy REAL,
+                    FOREIGN KEY(vocalization_id) REFERENCES vocalizations(id)
+                )`);
+                
+                // Create boredom_studies table
+                db.run(`CREATE TABLE IF NOT EXISTS boredom_studies (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    species_id INTEGER,
+                    boredom_signal_strength REAL,
+                    communication_complexity REAL,
+                    correlation_coefficient REAL,
+                    study_duration_hours INTEGER,
+                    notes TEXT,
+                    FOREIGN KEY(species_id) REFERENCES species(id)
+                )`);
+                
+                // Insert boredom study data
+                db.run(`INSERT INTO boredom_studies (species_id, boredom_signal_strength, communication_complexity, correlation_coefficient, study_duration_hours, notes) VALUES 
+                    (1, 9.2, 12.5, 0.91, 240, 'Metacognitive signaling about internal states'),
+                    (2, 7.8, 7.2, 0.78, 180, 'Referential signaling with specific requests'),
+                    (4, 8.1, 8.1, 0.78, 200, 'Sequential patterns with intentional direction'),
+                    (6, 6.5, 6.8, 0.72, 150, 'Combinatorial vocalizations with context'),
+                    (8, 4.5, 4.2, 0.62, 120, 'Directed requests and attention-getting')`);
+                
+                // Create communication_events table
+                db.run(`CREATE TABLE IF NOT EXISTS communication_events (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    vocalization_id INTEGER,
+                    event_type TEXT,
+                    timestamp_ms INTEGER,
+                    duration_ms INTEGER,
+                    response_vocalization_id INTEGER,
+                    FOREIGN KEY(vocalization_id) REFERENCES vocalizations(id)
+                )`);
+                
+                alert('✓ Research database loaded successfully!\n\n' +
+                      '📊 12 species with π_comm values\n' +
+                      '🎵 9 vocalization examples\n' +
+                      '🔬 5 boredom-communication studies\n' +
+                      '📈 Complete Starling Number framework');
+                
+                updateDashboard();
+                showSection('dashboard');
+            } catch (error) {
+                alert('Error loading research data: ' + error.message);
+            }
+        }
+
+        function updateDashboard() {
+            try {
+                const tables = db.exec("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'");
+                
+                if (tables.length === 0 || tables[0].values.length === 0) {
+                    document.getElementById('speciesCount').textContent = '0';
+                    document.getElementById('vocalizationCount').textContent = '0';
+                    document.getElementById('analysisCount').textContent = '0';
+                    document.getElementById('avgPiComm').textContent = '0.00';
+                    return;
+                }
+                
+                // Get species count
+                const speciesResult = db.exec("SELECT COUNT(*) FROM species");
+                if (speciesResult.length > 0) {
+                    document.getElementById('speciesCount').textContent = speciesResult[0].values[0][0];
+                }
+                
+                // Get vocalization count
+                const vocResult = db.exec("SELECT COUNT(*) FROM vocalizations");
+                if (vocResult.length > 0) {
+                    document.getElementById('vocalizationCount').textContent = vocResult[0].values[0][0];
+                }
+                
+                // Get analysis count
+                document.getElementById('analysisCount').textContent = queryCounter;
+                
+                // Get average pi_comm
+                const piResult = db.exec("SELECT AVG(pi_comm) FROM species");
+                if (piResult.length > 0 && piResult[0].values[0][0]) {
+                    document.getElementById('avgPiComm').textContent = piResult[0].values[0][0].toFixed(2);
+                }
+                
+                showSchema();
+            } catch (error) {
+                console.error('Dashboard update error:', error);
+            }
+        }
+
+        function executeSpeciesInsert() {
+            const sql = document.getElementById('speciesSQL').value;
+            const messageDiv = document.getElementById('speciesMessage');
+            
+            try {
+                db.run(sql);
+                messageDiv.innerHTML = '<div class="alert alert-success">✓ Species data added successfully!</div>';
+                document.getElementById('speciesSQL').value = '';
+                updateDashboard();
+            } catch (error) {
+                messageDiv.innerHTML = `<div class="alert alert-error">✗ Error: ${error.message}</div>`;
+            }
+        }
+
+        function executeVocalizationInsert() {
+            const sql = document.getElementById('vocalizationSQL').value;
+            const messageDiv = document.getElementById('vocalizationMessage');
+            
+            try {
+                db.run(sql);
+                messageDiv.innerHTML = '<div class="alert alert-success">✓ Vocalization data added successfully!</div>';
+                document.getElementById('vocalizationSQL').value = '';
+                updateDashboard();
+            } catch (error) {
+                messageDiv.innerHTML = `<div class="alert alert-error">✗ Error: ${error.message}</div>`;
+            }
+        }
+
+        function executeAnalysis() {
+            const sql = document.getElementById('analysisSQL').value;
+            const messageDiv = document.getElementById('analysisMessage');
+            const resultsDiv = document.getElementById('analysisResults');
+            
+            try {
+                const results = db.exec(sql);
+                queryCounter++;
+                
+                if (results.length === 0) {
+                    resultsDiv.innerHTML = '<div class="alert alert-info">Analysis executed. No results returned.</div>';
+                } else {
+                    resultsDiv.innerHTML = renderTable(results[0]);
+                    messageDiv.innerHTML = `<div class="alert alert-success">✓ Analysis completed! (${results[0].values.length} results)</div>`;
+                }
+                
+                updateDashboard();
+            } catch (error) {
+                messageDiv.innerHTML = `<div class="alert alert-error">✗ Error: ${error.message}</div>`;
+            }
+        }
+
+        function executeQuery() {
+            const sql = document.getElementById('querySQL').value;
+            const messageDiv = document.getElementById('queryMessage');
+            const resultsDiv = document.getElementById('queryResults');
+            
+            try {
+                const results = db.exec(sql);
+                queryCounter++;
+                
+                queryHistory.unshift(sql);
+                if (queryHistory.length > 10) queryHistory.pop();
+                updateQueryHistory();
+                
+                if (results.length === 0) {
+                    resultsDiv.innerHTML = '<div class="alert alert-info">Query executed successfully. No results returned.</div>';
+                } else {
+                    resultsDiv.innerHTML = renderTable(results[0]);
+                    messageDiv.innerHTML = `<div class="alert alert-success">✓ Query executed! (${results[0].values.length} rows)</div>`;
+                }
+                
+                updateDashboard();
+            } catch (error) {
+                messageDiv.innerHTML = `<div class="alert alert-error">✗ Error: ${error.message}</div>`;
+                resultsDiv.innerHTML = '';
+            }
+        }
+
+        function renderTable(result) {
+            let html = '<div class="table-container"><table><tr>';
+            result.columns.forEach(col => {
+                html += `<th>${col}</th>`;
+            });
+            html += '</tr>';
+            
+            result.values.forEach(row => {
+                html += '<tr>';
+                row.forEach(cell => {
+                    html += `<td>${cell !== null ? cell : 'NULL'}</td>`;
+                });
+                html += '</tr>';
+            });
+            
+            html += '</table></div>';
+            return html;
+        }
+
+        function updateQueryHistory() {
+            const historyDiv = document.getElementById('queryHistoryList');
+            historyDiv.innerHTML = queryHistory.map(q => 
+                `<div class="query-item" onclick="document.getElementById('querySQL').value = \`${q.replace(/`/g, '\\`')}\`">${q}</div>`
+            ).join('');
+        }
+
+        function setQuery(query) {
+            document.getElementById('querySQL').value = query.trim();
+        }
+
+        function viewAllSpecies() {
+            const resultsDiv = document.getElementById('speciesResults');
+            try {
+                const results = db.exec('SELECT * FROM species ORDER BY pi_comm DESC');
+                if (results.length > 0) {
+                    resultsDiv.innerHTML = renderTable(results[0]);
+                } else {
+                    resultsDiv.innerHTML = '<div class="alert alert-info">No species data found.</div>';
+                }
+            } catch (error) {
+                resultsDiv.innerHTML = `<div class="alert alert-error">✗ Error: ${error.message}</div>`;
+            }
+        }
+
+        function viewAllVocalizations() {
+            const resultsDiv = document.getElementById('vocalizationResults');
+            try {
+                const results = db.exec(`
+                    SELECT v.*, s.name as species_name 
+                    FROM vocalizations v 
+                    JOIN species s ON v.species_id = s.id
+                    ORDER BY v.confidence DESC
+                `);
+                if (results.length > 0) {
+                    resultsDiv.innerHTML = renderTable(results[0]);
+                } else {
+                    resultsDiv.innerHTML = '<div class="alert alert-info">No vocalization data found.</div>';
+                }
+            } catch (error) {
+                resultsDiv.innerHTML = `<div class="alert alert-error">✗ Error: ${error.message}</div>`;
+            }
+        }
+
+        function showSpeciesStats() {
+            const resultsDiv = document.getElementById('speciesResults');
+            try {
+                const results = db.exec(`
+                    SELECT 
+                        category,
+                        COUNT(*) as species_count,
+                        AVG(pi_comm) as avg_pi_comm,
+                        AVG(info_entropy) as avg_entropy,
+                        AVG(grammar_score) as avg_grammar
+                    FROM species
+                    GROUP BY category
+                    ORDER BY avg_pi_comm DESC
+                `);
+                if (results.length > 0) {
+                    resultsDiv.innerHTML = renderTable(results[0]);
+                }
+            } catch (error) {
+                resultsDiv.innerHTML = `<div class="alert alert-error">✗ Error: ${error.message}</div>`;
+            }
+        }
+
+        function analyzeBySpecies() {
+            const resultsDiv = document.getElementById('vocalizationResults');
+            try {
+                const results = db.exec(`
+                    SELECT 
+                        s.name,
+                        COUNT(*) as vocalization_count,
+                        AVG(v.confidence) as avg_confidence,
+                        AVG(SQRT(v.a_acoustic*v.a_acoustic + v.b_context*v.b_context + 0.1*v.c_intent*v.c_intent)) as avg_starling_norm
+                    FROM vocalizations v
+                    JOIN species s ON v.species_id = s.id
+                    GROUP BY s.name
+                    ORDER BY avg_confidence DESC
+                `);
+                if (results.length > 0) {
+                    resultsDiv.innerHTML = renderTable(results[0]);
+                }
+            } catch (error) {
+                resultsDiv.innerHTML = `<div class="alert alert-error">✗ Error: ${error.message}</div>`;
+            }
+        }
+
+        function calculatePiComm() {
+            try {
+                const results = db.exec(`
+                    SELECT 
+                        s.name,
+                        s.pi_comm as theoretical_pi_comm,
+                        AVG(SQRT(v.a_acoustic*v.a_acoustic + v.b_context*v.b_context + 0.1*v.c_intent*v.c_intent)) as measured_starling_norm
+                    FROM species s
+                    LEFT JOIN vocalizations v ON s.id = v.species_id
+                    GROUP BY s.id
+                    ORDER BY s.pi_comm DESC
+                `);
+                
+                if (results.length > 0) {
+                    let html = '<div class="info-box"><h4>π<sub>comm</sub> Analysis Results</h4>';
+                    html += '<p>Comparison of theoretical π<sub>comm</sub> values with measured Starling norms:</p>';
+                    html += renderTable(results[0]);
+                    html += '</div>';
+                    
+                    document.getElementById('dashboardMessage').innerHTML = html;
+                    showSection('dashboard');
+                }
+            } catch (error) {
+                alert('Error calculating π_comm: ' + error.message);
+            }
+        }
+
+        function correlationAnalysis() {
+            const resultsDiv = document.getElementById('analysisResults');
+            try {
+                const results = db.exec(`
+                    SELECT 
+                        s.name,
+                        s.pi_comm,
+                        s.info_entropy,
+                        s.grammar_score,
+                        s.consciousness_index,
+                        b.correlation_coefficient
+                    FROM species s
+                    LEFT JOIN boredom_studies b ON s.id = b.species_id
+                    ORDER BY s.pi_comm DESC
+                `);
+                if (results.length > 0) {
+                    resultsDiv.innerHTML = '<h3>Boredom-Language Correlation Analysis</h3>' + renderTable(results[0]);
+                }
+            } catch (error) {
+                resultsDiv.innerHTML = `<div class="alert alert-error">✗ Error: ${error.message}</div>`;
+            }
+        }
+
+        function compareSpecies() {
+            const resultsDiv = document.getElementById('analysisResults');
+            try {
+                const results = db.exec(`
+                    SELECT 
+                        name,
+                        category,
+                        pi_comm,
+                        info_entropy,
+                        grammar_score,
+                        consciousness_index,
+                        network_complexity,
+                        CASE 
+                            WHEN pi_comm > 10 THEN 'Full language'
+                            WHEN pi_comm > 7 THEN 'Proto-linguistic'
+                            WHEN pi_comm > 4 THEN 'Complex communication'
+                            ELSE 'Basic signaling'
+                        END as language_level
+                    FROM species
+                    ORDER BY pi_comm DESC
+                `);
+                if (results.length > 0) {
+                    resultsDiv.innerHTML = '<h3>Cross-Species Comparison</h3>' + renderTable(results[0]);
+                }
+            } catch (error) {
+                resultsDiv.innerHTML = `<div class="alert alert-error">✗ Error: ${error.message}</div>`;
+            }
+        }
+
+        function showSchema() {
+            const schemaDiv = document.getElementById('schemaContent');
+            try {
+                const tables = db.exec("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'");
+                
+                if (tables.length === 0 || tables[0].values.length === 0) {
+                    schemaDiv.innerHTML = 'Load research data to view schema...';
+                    return;
+                }
+                
+                let html = '';
+                tables[0].values.forEach(table => {
+                    const tableName = table[0];
+                    const schema = db.exec(`PRAGMA table_info(${tableName})`);
+                    
+                    html += `<div class="schema-table"><h4>📊 ${tableName}</h4>`;
+                    
+                    if (schema.length > 0) {
+                        schema[0].values.forEach(column => {
+                            const [cid, name, type, notnull, dflt_value, pk] = column;
+                            let badges = '';
+                            if (pk) badges += ' 🔑 PK';
+                            if (notnull) badges += ' ⚠️ NOT NULL';
+                            html += `<div class="schema-column">${name} <strong>${type}</strong>${badges}</div>`;
+                        });
+                    }
+                    
+                    html += `</div>`;
+                });
+                
+                schemaDiv.innerHTML = html;
+            } catch (error) {
+                schemaDiv.innerHTML = `Error: ${error.message}`;
+            }
+        }
+
+        function viewAllTables() {
+            const resultsDiv = document.getElementById('researchResults');
+            try {
+                const tables = db.exec("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'");
+                
+                if (tables.length === 0) {
+                    resultsDiv.innerHTML = '<div class="alert alert-info">No tables found.</div>';
+                    return;
+                }
+                
+                let html = '<h3>Database Tables</h3>';
+                tables[0].values.forEach(table => {
+                    const tableName = table[0];
+                    const count = db.exec(`SELECT COUNT(*) FROM ${tableName}`);
+                    const rowCount = count[0].values[0][0];
+                    html += `<div class="info-box"><h4>${tableName}</h4><p>${rowCount} rows</p></div>`;
+                });
+                
+                resultsDiv.innerHTML = html;
+            } catch (error) {
+                resultsDiv.innerHTML = `<div class="alert alert-error">✗ Error: ${error.message}</div>`;
+            }
+        }
+
+        function generateReport() {
+            const resultsDiv = document.getElementById('researchResults');
+            try {
+                let report = '<h3>🔬 Starling Numbers Research Report</h3>';
+                
+                // Species summary
+                const speciesData = db.exec(`
+                    SELECT COUNT(*) as total, AVG(pi_comm) as avg_pi, MAX(pi_comm) as max_pi, MIN(pi_comm) as min_pi
+                    FROM species
+                `);
+                
+                if (speciesData.length > 0) {
+                    const [total, avg, max, min] = speciesData[0].values[0];
+                    report += `<div class="info-box">
+                        <h4>Species Database</h4>
+                        <p><strong>Total Species:</strong> ${total}</p>
+                        <p><strong>Average π<sub>comm</sub>:</strong> ${avg.toFixed(2)}</p>
+                        <p><strong>Range:</strong> ${min.toFixed(2)} - ${max.toFixed(2)}</p>
+                    </div>`;
+                }
+                
+                // Top species
+                const topSpecies = db.exec(`
+                    SELECT name, pi_comm, info_entropy, grammar_score
+                    FROM species
+                    ORDER BY pi_comm DESC
+                    LIMIT 5
+                `);
+                
+                if (topSpecies.length > 0) {
+                    report += '<h4>Top 5 Species by π<sub>comm</sub></h4>';
+                    report += renderTable(topSpecies[0]);
+                }
+                
+                resultsDiv.innerHTML = report;
+            } catch (error) {
+                resultsDiv.innerHTML = `<div class="alert alert-error">✗ Error: ${error.message}</div>`;
+            }
+        }
+
+        function exportDatabase() {
+            const data = db.export();
+            const blob = new Blob([data], {type: 'application/octet-stream'});
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'starling_research_' + new Date().getTime() + '.db';
+            a.click();
+            URL.revokeObjectURL(url);
+            
+            document.getElementById('importExportMessage').innerHTML = 
+                '<div class="alert alert-success">✓ Database exported successfully!</div>';
+        }
+
+        function exportSQL() {
+            try {
+                let sql = '-- Starling Numbers Research Database Export\n';
+                sql += '-- Generated: ' + new Date().toISOString() + '\n\n';
+                
+                const tables = db.exec("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'");
+                
+                if (tables.length > 0) {
+                    tables[0].values.forEach(table => {
+                        const tableName = table[0];
+                        const createStmt = db.exec(`SELECT sql FROM sqlite_master WHERE type='table' AND name='${tableName}'`);
+                        sql += createStmt[0].values[0][0] + ';\n\n';
+                        
+                        const data = db.exec(`SELECT * FROM ${tableName}`);
+                        if (data.length > 0 && data[0].values.length > 0) {
+                            const columns = data[0].columns.join(', ');
+                            data[0].values.forEach(row => {
+                                const values = row.map(v => 
+                                    v === null ? 'NULL' : 
+                                    typeof v === 'string' ? `'${v.replace(/'/g, "''")}'` : v
+                                ).join(', ');
+                                sql += `INSERT INTO ${tableName} (${columns}) VALUES (${values});\n`;
+                            });
+                            sql += '\n';
+                        }
+                    });
+                }
+                
+                const blob = new Blob([sql], {type: 'text/plain'});
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = 'starling_research_' + new Date().getTime() + '.sql';
+                a.click();
+                URL.revokeObjectURL(url);
+                
+                document.getElementById('importExportMessage').innerHTML = 
+                    '<div class="alert alert-success">✓ SQL export completed!</div>';
+            } catch (error) {
+                document.getElementById('importExportMessage').innerHTML = 
+                    `<div class="alert alert-error">✗ Error: ${error.message}</div>`;
+            }
+        }
+
+        function exportResearchData() {
+            try {
+                const results = db.exec(`
+                    SELECT 
+                        s.name,
+                        s.category,
+                        s.pi_comm,
+                        s.info_entropy,
+                        s.grammar_score,
+                        s.consciousness_index,
+                        COUNT(v.id) as vocalization_count,
+                        AVG(v.confidence) as avg_confidence
+                    FROM species s
+                    LEFT JOIN vocalizations v ON s.id = v.species_id
+                    GROUP BY s.id
+                    ORDER BY s.pi_comm DESC
+                `);
+                
+                if (results.length === 0) {
+                    alert('No data to export');
+                    return;
+                }
+                
+                let csv = results[0].columns.join(',') + '\n';
+                results[0].values.forEach(row => {
+                    csv += row.map(cell => 
+                        cell === null ? '' : 
+                        typeof cell === 'string' && cell.includes(',') ? `"${cell}"` : cell
+                    ).join(',') + '\n';
+                });
+                
+                const blob = new Blob([csv], {type: 'text/csv'});
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = 'starling_research_export_' + new Date().getTime() + '.csv';
+                a.click();
+                URL.revokeObjectURL(url);
+                
+                document.getElementById('importExportMessage').innerHTML = 
+                    '<div class="alert alert-success">✓ Research data exported as CSV!</div>';
+            } catch (error) {
+                alert('Export error: ' + error.message);
+            }
+        }
+
+        function exportQueryResults() {
+            const sql = document.getElementById('querySQL').value;
+            
+            try {
+                const results = db.exec(sql);
+                
+                if (results.length === 0) {
+                    alert('No results to export');
+                    return;
+                }
+                
+                let csv = results[0].columns.join(',') + '\n';
+                results[0].values.forEach(row => {
+                    csv += row.map(cell => 
+                        cell === null ? '' : 
+                        typeof cell === 'string' && cell.includes(',') ? `"${cell}"` : cell
+                    ).join(',') + '\n';
+                });
+                
+                const blob = new Blob([csv], {type: 'text/csv'});
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = 'query_results_' + new Date().getTime() + '.csv';
+                a.click();
+                URL.revokeObjectURL(url);
+                
+                document.getElementById('queryMessage').innerHTML = 
+                    '<div class="alert alert-success">✓ Query results exported!</div>';
+            } catch (error) {
+                alert('Export error: ' + error.message);
+            }
+        }
+
+        function importDatabase(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const uInt8Array = new Uint8Array(e.target.result);
+                    db = new SQL.Database(uInt8Array);
+                    document.getElementById('importExportMessage').innerHTML = 
+                        '<div class="alert alert-success">✓ Database imported successfully!</div>';
+                    updateDashboard();
+                    showSection('dashboard');
+                } catch (error) {
+                    document.getElementById('importExportMessage').innerHTML = 
+                        `<div class="alert alert-error">✗ Import error: ${error.message}</div>`;
+                }
+            };
+            reader.readAsArrayBuffer(file);
+        }
+
+        function importCSV(event) {
+            const file = event.target.files[0];
+            const tableName = document.getElementById('csvTableName').value.trim();
+            
+            if (!file || !tableName) {
+                alert('Please specify table name and select file');
+                return;
+            }
+            
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const csv = e.target.result;
+                    const lines = csv.split('\n').filter(line => line.trim());
+                    
+                    if (lines.length < 2) {
+                        throw new Error('CSV must have headers and data');
+                    }
+                    
+                    const headers = lines[0].split(',').map(h => h.trim().replace(/[^a-zA-Z0-9_]/g, '_'));
+                    
+                    const createSQL = `CREATE TABLE IF NOT EXISTS ${tableName} (
+                        id INTEGER PRIMARY KEY AUTOINCREMENT,
+                        ${headers.map(h => `${h} TEXT`).join(', ')}
+                    )`;
+                    db.run(createSQL);
+                    
+                    for (let i = 1; i < lines.length; i++) {
+                        const values = lines[i].split(',').map(v => v.trim());
+                        const placeholders = values.map(() => '?').join(', ');
+                        const insertSQL = `INSERT INTO ${tableName} (${headers.join(', ')}) VALUES (${placeholders})`;
+                        db.run(insertSQL, values);
+                    }
+                    
+                    document.getElementById('importExportMessage').innerHTML = 
+                        `<div class="alert alert-success">✓ CSV imported! ${lines.length - 1} rows added to "${tableName}"</div>`;
+                    updateDashboard();
+                } catch (error) {
+                    document.getElementById('importExportMessage').innerHTML = 
+                        `<div class="alert alert-error">✗ CSV import error: ${error.message}</div>`;
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        function clearDatabase() {
+            if (confirm('⚠️ Delete all research data? This cannot be undone!')) {
+                try {
+                    const tables = db.exec("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'");
+                    
+                    if (tables.length > 0) {
+                        tables[0].values.forEach(table => {
+                            db.run(`DROP TABLE ${table[0]}`);
+                        });
+                    }
+                    
+                    queryHistory = [];
+                    queryCounter = 0;
+                    updateDashboard();
+                    alert('✓ Database reset successfully!');
+                    showSection('dashboard');
+                } catch (error) {
+                    alert('✗ Error: ' + error.message);
+                }
+            }
+        }
+    </script>
+</body>
+</html>
